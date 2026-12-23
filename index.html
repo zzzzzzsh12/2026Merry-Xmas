@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>我们的圣诞 · 恋爱日常</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ============ 雪花画布 ============ */
+  #snow {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ============ 场景 ============ */
+  .scene {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2vh 0;
+  }
+
+  /* ============ 标题 ============ */
+  .title {
+    position: fixed;
+    top: 3vh;
+    left: 0;
+    right: 0;
+    text-align: center;
+    z-index: 2;
+    pointer-events: none;
+    user-select: none;
+  }
+  .title .t1 {
+    font-size: clamp(15px, 2.4vw, 22px);
+    letter-spacing: 8px;
+    color: rgba(255, 255, 255, 0.7);
+    font-weight: 300;
+    text-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
+  }
+  .title .t2 {
+    margin-top: 8px;
+    font-size: clamp(10px, 1.4vw, 13px);
+    letter-spacing: 4px;
+    color: rgba(255, 255, 255, 0.3);
+  }
+
+  /* ============ 圣诞树 ============ */
+  .tree-wrap {
+    position: relative;
+    width: min(80vw, 55vh, 520px);
+  }
+  #tree {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* 彩灯 */
+  .light { cursor: pointer; }
+  .light .halo {
+    animation: blink 2.4s ease-in-out infinite;
+    transform-origin: center;
+  }
+  .light .core {
+    animation: blink 2.4s ease-in-out infinite;
+    animation-delay: inherit;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.35; }
+  }
+  .light:hover .halo { opacity: 1 !important; }
+
+  /* ============ 礼盒（放在树干右侧） ============ */
+  .gift {
+    position: absolute;
+    left: 56%;
+    bottom: 0;
+    width: 16%;
+    height: 11.5%;
+    cursor: pointer;
+    z-index: 5;
+    transition: transform 0.18s ease;
+    transform-origin: 50% 100%;
+    filter: drop-shadow(0 6px 18px rgba(231, 76, 60, 0.35));
+  }
+  .gift:hover  { transform: scale(1.06); }
+  .gift:active { transform: scale(0.94); }
+
+  .gift-body {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 78%;
+    background: linear-gradient(135deg, #b9382c, #e74c3c 60%, #ff6b5b);
+    border-radius: 5px;
+  }
+  .gift-lid {
+    position: absolute;
+    left: -5%; right: -5%; top: 0;
+    height: 26%;
+    background: linear-gradient(135deg, #e74c3c, #ff8b7b);
+    border-radius: 5px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  }
+  .ribbon-v {
+    position: absolute;
+    top: 0; bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 12%;
+    background: linear-gradient(#ffe98a, #f1c40f);
+    border-radius: 2px;
+    z-index: 2;
+  }
+  .ribbon-h {
+    position: absolute;
+    left: 0; right: 0; top: 22%;
+    height: 11%;
+    background: linear-gradient(#ffe98a, #f1c40f);
+    border-radius: 2px;
+    z-index: 2;
+  }
+  .bow {
+    position: absolute;
+    top: -15%; left: 50%;
+    transform: translateX(-50%);
+    width: 44%; height: 26%;
+    z-index: 3;
+  }
+  .bow::before, .bow::after {
+    content: '';
+    position: absolute;
+    width: 46%; height: 100%;
+    background: radial-gradient(circle at 50% 55%, #fff3b0, #f1c40f 70%, #d4a90a);
+    border-radius: 60% 60% 40% 40%;
+  }
+  .bow::before { left: 0;  transform: rotate(-20deg); }
+  .bow::after  { right: 0; transform: rotate(20deg); }
+
+  /* ============ 照片光团 ============ */
+  .gallery {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0.5), rgba(0,0,0,0.9) 70%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.45s ease;
+    cursor: pointer;
+  }
+  .gallery.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .gallery-inner {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: clamp(8px, 2.5vmin, 28px);
+    padding: 16px;
+    transform: scale(0.9);
+    transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+  }
+  .gallery.open .gallery-inner { transform: scale(1); }
+
+  .photo-wrap {
+    position: relative;
+    width: clamp(80px, 21vmin, 170px);
+    height: clamp(80px, 21vmin, 170px);
+    display: grid;
+    place-items: center;
+  }
+  .photo-halo {
+    position: absolute;
+    inset: -35%;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--glow, rgba(255,220,150,0.9)), transparent 68%);
+    filter: blur(16px);
+    opacity: 0.85;
+    animation: haloPulse 3.2s ease-in-out infinite;
+    animation-delay: inherit;
+  }
+  @keyframes haloPulse {
+    0%, 100% { opacity: 0.55; transform: scale(0.94); }
+    50%      { opacity: 1;    transform: scale(1.08); }
+  }
+  .photo {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    -webkit-mask-image: radial-gradient(circle, #000 42%, rgba(0,0,0,0.8) 66%, transparent 100%);
+    mask-image: radial-gradient(circle, #000 42%, rgba(0,0,0,0.8) 66%, transparent 100%);
+    animation: photoPop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.5) backwards;
+    animation-delay: inherit;
+  }
+  @keyframes photoPop {
+    from { opacity: 0; transform: scale(0.4) rotate(-12deg); }
+    to   { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+  .photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* ============ 滑雪小人 & Merry Christmas ============ */
+  .celebrate {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+  }
+  .celebrate.show { opacity: 1; }
+
+  .mc-text {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    transform: translate(-50%, -50%);
+    font-family: "Georgia", "Times New Roman", serif;
+    font-style: italic;
+    font-size: clamp(26px, 7vw, 68px);
+    letter-spacing: 3px;
+    color: #fff;
+    white-space: nowrap;
+    text-shadow:
+      0 0 10px #ffd166,
+      0 0 26px #ff9f45,
+      0 0 55px #ff4d6d,
+      0 0 90px rgba(255, 77, 109, 0.6);
+    animation: textGlow 2.2s ease-in-out infinite;
+  }
+  @keyframes textGlow {
+    0%, 100% { opacity: 0.85; transform: translate(-50%, -50%) scale(1); }
+    50%      { opacity: 1;    transform: translate(-50%, -50%) scale(1.04); }
+  }
+
+  .skier {
+    position: absolute;
+    bottom: 6%;
+    width: clamp(84px, 15vw, 150px);
+    height: auto;
+    filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.28));
+  }
+  .skier-boy  { left: 5%;  animation: skiInLeft  1.1s cubic-bezier(0.18, 0.86, 0.3, 1) both; }
+  .skier-girl { right: 5%; animation: skiInRight 1.1s cubic-bezier(0.18, 0.86, 0.3, 1) both; }
+
+  @keyframes skiInLeft {
+    from { opacity: 0; transform: translateX(-180%) rotate(-10deg); }
+    to   { opacity: 1; transform: translateX(0) rotate(0deg); }
+  }
+  @keyframes skiInRight {
+    from { opacity: 0; transform: translateX(180%) rotate(10deg); }
+    to   { opacity: 1; transform: translateX(0) rotate(0deg); }
+  }
+
+  /* ============ 音乐按钮 ============ */
+  .music-btn {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 70;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: 17px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: all 0.25s ease;
+  }
+  .music-btn:hover { background: rgba(255, 255, 255, 0.18); transform: scale(1.08); }
+  .music-btn.playing {
+    border-color: rgba(255, 215, 0, 0.65);
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.45);
+  }
+  .music-btn.missing {
+    border-color: rgba(255, 80, 80, 0.85);
+    color: #ff6b6b;
+    box-shadow: 0 0 16px rgba(255, 80, 80, 0.35);
+  }
+</style>
+</head>
+<body>
+
+<!-- 雪花背景 -->
+<canvas id="snow"></canvas>
+
+<!-- 标题 -->
+<div class="title">
+  <div class="t1">我们的圣诞</div>
+  <div class="t2">点彩灯看照片 · 点礼盒有惊喜</div>
+</div>
+
+<!-- 主体场景 -->
+<div class="scene">
+  <div class="tree-wrap">
+    <svg id="tree" viewBox="0 0 600 720" xmlns="http://www.w3.org/2000/svg">
+      <defs id="defs"></defs>
+      <g id="trunk"></g>
+      <g id="foliage"></g>
+      <g id="snowLayer"></g>
+      <g id="lightsLayer"></g>
+    </svg>
+
+    <!-- 礼盒（树干右侧） -->
+    <div class="gift" id="gift">
+      <div class="gift-body"></div>
+      <div class="ribbon-v"></div>
+      <div class="ribbon-h"></div>
+      <div class="gift-lid"></div>
+      <div class="bow"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 照片光团 -->
+<div class="gallery" id="gallery">
+  <div class="gallery-inner" id="galleryInner"></div>
+</div>
+
+<!-- 滑雪小人 + 祝福 -->
+<div class="celebrate" id="celebrate">
+  <div class="mc-text">Merry Christmas</div>
+
+  <!-- 男生：蓝色毛线帽，短发，戴眼镜 -->
+  <svg class="skier skier-boy" viewBox="0 0 130 180" aria-hidden="true">
+    <!-- 滑雪板 -->
+    <line x1="8" y1="160" x2="122" y2="148" stroke="#ff5c5c" stroke-width="7" stroke-linecap="round"/>
+    <line x1="12" y1="168" x2="126" y2="156" stroke="#ff5c5c" stroke-width="7" stroke-linecap="round" opacity=".75"/>
+    <!-- 雪杖 -->
+    <line x1="40" y1="112" x2="22" y2="158" stroke="#b0bec5" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="90" y1="112" x2="108" y2="158" stroke="#b0bec5" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- 腿 -->
+    <path d="M58,118 L50,136 L54,154" fill="none" stroke="#263238" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M72,118 L80,136 L76,154" fill="none" stroke="#263238" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 滑雪靴 -->
+    <ellipse cx="54" cy="156" rx="9" ry="4" fill="#212121"/>
+    <ellipse cx="76" cy="156" rx="9" ry="4" fill="#212121"/>
+    <!-- 躯干 -->
+    <path d="M48,84 Q65,80 82,84 L78,120 Q65,124 52,120 Z" fill="#2196f3"/>
+    <!-- 腰带 -->
+    <rect x="52" y="112" width="26" height="7" rx="3" fill="#ffca28"/>
+    <!-- 手臂 -->
+    <path d="M50,88 L38,104 L40,112" fill="none" stroke="#2196f3" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M80,88 L92,104 L90,112" fill="none" stroke="#2196f3" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 手 -->
+    <circle cx="40" cy="112" r="5" fill="#ffd9b3"/>
+    <circle cx="90" cy="112" r="5" fill="#ffd9b3"/>
+    <!-- 脖子 -->
+    <rect x="59" y="68" width="12" height="12" fill="#ffd9b3"/>
+    <!-- 头 -->
+    <circle cx="65" cy="54" r="17" fill="#ffd9b3"/>
+    <!-- 眼镜 -->
+    <circle cx="57" cy="57" r="6.5" fill="rgba(255,255,255,.35)" stroke="#212121" stroke-width="2.2"/>
+    <circle cx="73" cy="57" r="6.5" fill="rgba(255,255,255,.35)" stroke="#212121" stroke-width="2.2"/>
+    <line x1="63.5" y1="57" x2="66.5" y2="57" stroke="#212121" stroke-width="2.2"/>
+    <circle cx="57" cy="57" r="2" fill="#212121"/>
+    <circle cx="73" cy="57" r="2" fill="#212121"/>
+    <!-- 嘴 -->
+    <path d="M60,66 Q65,70 70,66" stroke="#c62828" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <!-- 毛线帽 -->
+    <path d="M47,44 Q47,24 65,24 Q83,24 83,44 Z" fill="#1976d2"/>
+    <rect x="46" y="41" width="38" height="6" rx="3" fill="#64b5f6"/>
+    <circle cx="65" cy="22" r="5" fill="#ffffff"/>
+  </svg>
+
+  <!-- 女生：粉色毛线帽，头发在脑后，正面不遮挡 -->
+  <svg class="skier skier-girl" viewBox="0 0 130 180" aria-hidden="true">
+    <!-- 滑雪板 -->
+    <line x1="8" y1="160" x2="122" y2="148" stroke="#ff8ac4" stroke-width="7" stroke-linecap="round"/>
+    <line x1="12" y1="168" x2="126" y2="156" stroke="#ff8ac4" stroke-width="7" stroke-linecap="round" opacity=".75"/>
+    <!-- 雪杖 -->
+    <line x1="40" y1="112" x2="22" y2="158" stroke="#b0bec5" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="90" y1="112" x2="108" y2="158" stroke="#b0bec5" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- 腿 -->
+    <path d="M58,118 L50,136 L54,154" fill="none" stroke="#37474f" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M72,118 L80,136 L76,154" fill="none" stroke="#37474f" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 滑雪靴 -->
+    <ellipse cx="54" cy="156" rx="9" ry="4" fill="#212121"/>
+    <ellipse cx="76" cy="156" rx="9" ry="4" fill="#212121"/>
+    <!-- 躯干 -->
+    <path d="M48,84 Q65,80 82,84 L78,120 Q65,124 52,120 Z" fill="#e91e8c"/>
+    <!-- 腰带 -->
+    <rect x="52" y="112" width="26" height="7" rx="3" fill="#80deea"/>
+    <!-- 手臂 -->
+    <path d="M50,88 L38,104 L40,112" fill="none" stroke="#e91e8c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M80,88 L92,104 L90,112" fill="none" stroke="#e91e8c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 手 -->
+    <circle cx="40" cy="112" r="5" fill="#ffe0c4"/>
+    <circle cx="90" cy="112" r="5" fill="#ffe0c4"/>
+    <!-- 后发：位于头后方，正面不遮挡 -->
+    <ellipse cx="65" cy="58" rx="19" ry="22" fill="#5d4037"/>
+    <!-- 脖子 -->
+    <rect x="59" y="68" width="12" height="12" fill="#ffe0c4"/>
+    <!-- 头 -->
+    <circle cx="65" cy="54" r="17" fill="#ffe0c4"/>
+    <!-- 眼镜 -->
+    <circle cx="57" cy="57" r="6.5" fill="rgba(255,255,255,.35)" stroke="#212121" stroke-width="2.2"/>
+    <circle cx="73" cy="57" r="6.5" fill="rgba(255,255,255,.35)" stroke="#212121" stroke-width="2.2"/>
+    <line x1="63.5" y1="57" x2="66.5" y2="57" stroke="#212121" stroke-width="2.2"/>
+    <circle cx="57" cy="57" r="2" fill="#212121"/>
+    <circle cx="73" cy="57" r="2" fill="#212121"/>
+    <!-- 嘴 -->
+    <path d="M60,66 Q65,70 70,66" stroke="#c62828" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <!-- 毛线帽 -->
+    <path d="M47,44 Q47,24 65,24 Q83,24 83,44 Z" fill="#d81b60"/>
+    <rect x="46" y="41" width="38" height="6" rx="3" fill="#f48fb1"/>
+    <circle cx="65" cy="22" r="5" fill="#ffffff"/>
+  </svg>
+</div>
+
+<!-- 音乐 -->
+<button class="music-btn" id="musicBtn" title="播放 / 暂停 背景音乐">♪</button>
+<audio id="bgm" loop preload="auto"></audio>
+
+
+<script>
+/* =========================================================
+   1. 背景落雪（增强版）
+   ========================================================= */
+(function () {
+  const canvas = document.getElementById('snow');
+  const ctx = canvas.getContext('2d');
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  let W = 0, H = 0;
+  let flakes = [];
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    buildFlakes();
+  }
+
+  function buildFlakes() {
+    /* 数量更多，并且有远 / 中 / 近三层差异 */
+    const count = Math.min(Math.round((W * H) / 5200), 520);
+    flakes = [];
+    for (let i = 0; i < count; i++) {
+      const depth = Math.random();              /* 0 远 1 近 */
+      flakes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 0.6 + depth * 2.6,                   /* 近处更大 */
+        vy: 0.25 + depth * 1.15,                /* 近处更快 */
+        vx: (Math.random() - 0.5) * (0.25 + depth * 0.55),
+        sway: Math.random() * Math.PI * 2,
+        swaySpeed: 0.005 + depth * 0.022,
+        alpha: 0.25 + depth * 0.62
+      });
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (const f of flakes) {
+      f.sway += f.swaySpeed;
+      f.x += f.vx + Math.sin(f.sway) * (0.3 + f.r * 0.18);
+      f.y += f.vy;
+
+      if (f.y > H + 8) { f.y = -8; f.x = Math.random() * W; }
+      if (f.x > W + 8) f.x = -8;
+      if (f.x < -8) f.x = W + 8;
+
+      /* 大雪花加一层柔光 */
+      if (f.r > 2.2) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r * 1.9, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,' + (f.alpha * 0.22) + ')';
+        ctx.fill();
+      }
+
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,' + f.alpha + ')';
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(draw);
+})();
+
+
+/* =========================================================
+   2. 圣诞树（SVG 生成）
+   ========================================================= */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const CX = 300;
+
+const defs        = document.getElementById('defs');
+const trunkGroup  = document.getElementById('trunk');
+const foliageGrp  = document.getElementById('foliage');
+const snowGroup   = document.getElementById('snowLayer');
+const lightsGroup = document.getElementById('lightsLayer');
+
+/* --- 树的四层 --- */
+const LAYERS = [
+  { ay: 90,  by: 265, hw: 110, teeth: 4 },
+  { ay: 180, by: 395, hw: 165, teeth: 5 },
+  { ay: 290, by: 520, hw: 210, teeth: 6 },
+  { ay: 395, by: 630, hw: 250, teeth: 7 }
+];
+
+/* 生成锯齿状树枝轮廓 */
+function buildLayerPoints(L) {
+  const { ay, by, hw, teeth } = L;
+  const pts = [[CX, ay]];
+  for (let i = 1; i < teeth; i++) {
+    const t = i / teeth;
+    const y = ay + (by - ay) * t;
+    pts.push([CX + hw * t, y]);
+    pts.push([CX + hw * t * 0.45, y]);
+  }
+  pts.push([CX + hw, by]);
+  pts.push([CX - hw, by]);
+  for (let i = teeth - 1; i >= 1; i--) {
+    const t = i / teeth;
+    const y = ay + (by - ay) * t;
+    pts.push([CX - hw * t, y]);
+    pts.push([CX - hw * t * 0.45, y]);
+  }
+  return pts;
+}
+
+function toPath(pts) {
+  return 'M' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('L') + 'Z';
+}
+
+/* --- 树干（画出来，一直延伸到页面底部） --- */
+(function buildTrunk() {
+  const g = document.createElementNS(SVGNS, 'linearGradient');
+  g.setAttribute('id', 'trunkGrad');
+  g.setAttribute('x1', '0'); g.setAttribute('y1', '0');
+  g.setAttribute('x2', '1'); g.setAttribute('y2', '0');
+  g.innerHTML = '<stop offset="0" stop-color="#3a2112"/>' +
+                '<stop offset="0.35" stop-color="#7a4b29"/>' +
+                '<stop offset="0.65" stop-color="#6b4326"/>' +
+                '<stop offset="1" stop-color="#3a2112"/>';
+  defs.appendChild(g);
+
+  const trunk = document.createElementNS(SVGNS, 'rect');
+  trunk.setAttribute('x', 284);
+  trunk.setAttribute('y', 590);
+  trunk.setAttribute('width', 32);
+  trunk.setAttribute('height', 130);
+  trunk.setAttribute('rx', 5);
+  trunk.setAttribute('fill', 'url(#trunkGrad)');
+  trunkGroup.appendChild(trunk);
+
+  /* 树皮纹理 */
+  for (let i = 0; i < 4; i++) {
+    const line = document.createElementNS(SVGNS, 'line');
+    line.setAttribute('x1', 290 + i * 8);
+    line.setAttribute('y1', 600 + (i % 2) * 18);
+    line.setAttribute('x2', 286 + i * 8);
+    line.setAttribute('y2', 712 - (i % 2) * 10);
+    line.setAttribute('stroke', 'rgba(0,0,0,0.28)');
+    line.setAttribute('stroke-width', '1.6');
+    line.setAttribute('stroke-linecap', 'round');
+    trunkGroup.appendChild(line);
+  }
+})();
+
+/* --- 树叶层 --- */
+LAYERS.forEach((L, i) => {
+  const g = document.createElementNS(SVGNS, 'linearGradient');
+  g.setAttribute('id', 'tg' + i);
+  g.setAttribute('x1', '0'); g.setAttribute('y1', '0');
+  g.setAttribute('x2', '0'); g.setAttribute('y2', '1');
+  g.innerHTML =
+    '<stop offset="0" stop-color="hsl(' + (145 + i * 4) + ', 52%, ' + (26 + i * 3) + '%)"/>' +
+    '<stop offset="1" stop-color="hsl(' + (152 + i * 4) + ', 58%, ' + (13 + i * 2) + '%)"/>';
+  defs.appendChild(g);
+
+  const path = document.createElementNS(SVGNS, 'path');
+  path.setAttribute('d', toPath(buildLayerPoints(L)));
+  path.setAttribute('fill', 'url(#tg' + i + ')');
+  path.setAttribute('stroke', 'rgba(0,0,0,0.35)');
+  path.setAttribute('stroke-width', '1.2');
+  foliageGrp.appendChild(path);
+});
+
+
+/* =========================================================
+   3. 积雪：不规则形状 + 生长 → 过载 → 掉落
+   ========================================================= */
+
+/* 生成一个不规则的雪团路径（围绕原点） */
+function makeBlobPath(rx, ry) {
+  const n = 9;
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.55;
+    const k = 0.62 + Math.random() * 0.55;
+    pts.push([Math.cos(a) * rx * k, Math.sin(a) * ry * k]);
+  }
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[i];
+    const p1 = pts[(i + 1) % n];
+    const mx = (p0[0] + p1[0]) / 2;
+    const my = (p0[1] + p1[1]) / 2;
+    if (i === 0) d += 'M' + mx.toFixed(2) + ' ' + my.toFixed(2);
+    d += ' Q' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2) +
+         ' ' + mx.toFixed(2) + ' ' + my.toFixed(2);
+  }
+  return d + ' Z';
+}
+
+const snowItems = [];
+
+(function buildSnow() {
+  LAYERS.forEach((L) => {
+    const { ay, by, hw, teeth } = L;
+    for (let i = 1; i <= teeth; i++) {
+      const t = i / teeth;
+      const y = ay + (by - ay) * t;
+      const xOff = hw * t * 0.82;      /* 落在树枝水平段上 */
+
+      [1, -1].forEach(dir => {
+        const x = CX + dir * xOff;
+        const rxBase = 9 + hw * 0.055;
+        const ryBase = rxBase * 0.58;
+
+        const g = document.createElementNS(SVGNS, 'g');
+        const path = document.createElementNS(SVGNS, 'path');
+        path.setAttribute('d', makeBlobPath(rxBase, ryBase));
+        path.setAttribute('fill', '#ffffff');
+        g.appendChild(path);
+
+        const baseY = y - ryBase * 0.55;
+        g.setAttribute('transform', 'translate(' + x + ',' + baseY + ') scale(0)');
+        snowGroup.appendChild(g);
+
+        snowItems.push({
+          g,
+          baseX: x,
+          baseY: baseY,
+          rx: rxBase,
+          ry: ryBase,
+          amount: Math.random() * 0.65,
+          dropping: false,
+          t: 0,
+          hold: 0
+        });
+      });
+    }
+  });
+})();
+
+function updateSnow(dt) {
+  for (const it of snowItems) {
+    if (it.dropping) {
+      it.t += dt / 0.85;
+      const p = Math.min(it.t, 1);
+      const yOff = p * p * 230;
+      const s = 1 - p * 0.35;
+      it.g.setAttribute('transform',
+        'translate(' + it.baseX + ',' + (it.baseY + yOff) + ') scale(' + s + ')');
+      it.g.setAttribute('opacity', Math.max(0, 1 - p * p));
+
+      if (p >= 1) {
+        it.dropping = false;
+        it.t = 0;
+        it.hold = 0;
+        it.amount = 0;
+        it.g.setAttribute('transform', 'translate(' + it.baseX + ',' + it.baseY + ') scale(0)');
+        it.g.setAttribute('opacity', '1');
+      }
+    } else {
+      it.amount = Math.min(1, it.amount + dt * 0.12);
+      it.g.setAttribute('transform',
+        'translate(' + it.baseX + ',' + it.baseY + ') scale(' + it.amount + ')');
+      it.g.setAttribute('opacity', '1');
+
+      if (it.amount >= 1) {
+        it.hold += dt;
+        if (it.hold > 1.2) {
+          it.dropping = true;
+          it.t = 0;
+          it.hold = 0;
+        }
+      }
+    }
+  }
+}
+
+let lastT = performance.now();
+(function snowLoop(now) {
+  const dt = Math.min((now - lastT) / 1000, 0.05);
+  lastT = now;
+  updateSnow(dt);
+  requestAnimationFrame(snowLoop);
+})(performance.now());
+
+
+/* =========================================================
+   4. 彩灯（8 个）
+   ========================================================= */
+const COLOR_MAP = {
+  red:    { halo: '#ff2d2d', light: '#ff9a9a', bulb: '#ff3b3b' },
+  yellow: { halo: '#ffcc00', light: '#fff3a0', bulb: '#ffd93b' },
+  blue:   { halo: '#2d9cff', light: '#a8dcff', bulb: '#3bb0ff' },
+  green:  { halo: '#22e06a', light: '#b0ffc8', bulb: '#3bff7a' },
+  pink:   { halo: '#ff4fd0', light: '#ffc2ef', bulb: '#ff6bd6' }
+};
+
+const LIGHTS = [
+  { x: 300, y: 178, c: 'red'    },
+  { x: 250, y: 272, c: 'yellow' },
+  { x: 350, y: 286, c: 'blue'   },
+  { x: 235, y: 390, c: 'green'  },
+  { x: 365, y: 402, c: 'pink'   },
+  { x: 225, y: 500, c: 'red'    },
+  { x: 375, y: 512, c: 'yellow' },
+  { x: 300, y: 578, c: 'blue'   }
+];
+
+/* 创建光晕渐变 */
+Object.keys(COLOR_MAP).forEach(name => {
+  const c = COLOR_MAP[name];
+  const rg = document.createElementNS(SVGNS, 'radialGradient');
+  rg.setAttribute('id', 'halo-' + name);
+  rg.innerHTML =
+    '<stop offset="0"    stop-color="' + c.light + '" stop-opacity="0.95"/>' +
+    '<stop offset="0.35" stop-color="' + c.halo  + '" stop-opacity="0.6"/>' +
+    '<stop offset="1"    stop-color="' + c.halo  + '" stop-opacity="0"/>';
+  defs.appendChild(rg);
+});
+
+LIGHTS.forEach((L, idx) => {
+  const c = COLOR_MAP[L.c];
+  const g = document.createElementNS(SVGNS, 'g');
+  g.setAttribute('class', 'light');
+  g.setAttribute('transform', 'translate(' + L.x + ',' + L.y + ')');
+
+  const delay = (idx * 0.31).toFixed(2) + 's';
+
+  /* 光晕 */
+  const halo = document.createElementNS(SVGNS, 'circle');
+  halo.setAttribute('r', 30);
+  halo.setAttribute('fill', 'url(#halo-' + L.c + ')');
+  halo.setAttribute('class', 'halo');
+  halo.style.animationDelay = delay;
+  g.appendChild(halo);
+
+  /* 灯泡 */
+  const bulb = document.createElementNS(SVGNS, 'circle');
+  bulb.setAttribute('r', 9);
+  bulb.setAttribute('fill', c.bulb);
+  bulb.setAttribute('stroke', 'rgba(0,0,0,0.25)');
+  bulb.setAttribute('stroke-width', '1');
+  g.appendChild(bulb);
+
+  /* 高光 */
+  const core = document.createElementNS(SVGNS, 'circle');
+  core.setAttribute('r', 4);
+  core.setAttribute('cx', -2);
+  core.setAttribute('cy', -2.5);
+  core.setAttribute('fill', '#ffffff');
+  core.setAttribute('opacity', '0.85');
+  core.setAttribute('class', 'core');
+  core.style.animationDelay = delay;
+  g.appendChild(core);
+
+  /* 点击热区 */
+  const hit = document.createElementNS(SVGNS, 'circle');
+  hit.setAttribute('r', 32);
+  hit.setAttribute('fill', 'transparent');
+  g.appendChild(hit);
+
+  g.style.cursor = 'pointer';
+  g.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openGallery(idx);
+  });
+
+  lightsGroup.appendChild(g);
+});
+
+
+/* =========================================================
+   5. 照片数据（★ 在这里换成你们自己的照片 ★）
+   ========================================================= */
+
+/* 占位图生成器（正式使用时删掉即可） */
+function placeholder(n) {
+  const h1 = (n * 47) % 360;
+  const h2 = (h1 + 70) % 360;
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420">' +
+      '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0" stop-color="hsl(' + h1 + ',72%,62%)"/>' +
+        '<stop offset="1" stop-color="hsl(' + h2 + ',72%,42%)"/>' +
+      '</linearGradient></defs>' +
+      '<rect width="420" height="420" fill="url(#g)"/>' +
+      '<circle cx="210" cy="180" r="70" fill="rgba(255,255,255,0.25)"/>' +
+      '<text x="210" y="200" font-size="72" text-anchor="middle" ' +
+        'fill="rgba(255,255,255,0.9)" font-family="sans-serif" font-weight="bold">' + n + '</text>' +
+      '<text x="210" y="290" font-size="26" text-anchor="middle" ' +
+        'fill="rgba(255,255,255,0.75)" font-family="sans-serif">我们的回忆 ' + n + '</text>' +
+    '</svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+/*
+  8 个彩灯 × 每个 6 张照片。
+  想用自己的照片，把下面整段替换成：
+  const PHOTO_SETS = [
+    ['photos/1.jpg','photos/2.jpg','photos/3.jpg','photos/4.jpg','photos/5.jpg','photos/6.jpg'],
+    ['photos/7.jpg', ... ],
+    ... 共 8 组，每组 6 张
+  ];
+*/
+const PHOTO_SETS = Array.from({ length: 8 }, (_, i) =>
+  Array.from({ length: 6 }, (_, j) => `photos/${i * 6 + j + 1}.jpg`)
+);
+const GLOW_COLORS = [
+  'rgba(255,120,120,0.9)',
+  'rgba(255,210,120,0.9)',
+  'rgba(120,200,255,0.9)',
+  'rgba(140,255,170,0.9)',
+  'rgba(255,150,230,0.9)',
+  'rgba(200,160,255,0.9)'
+];
+
+
+/* =========================================================
+   6. 照片光团弹层
+   ========================================================= */
+const gallery      = document.getElementById('gallery');
+const galleryInner = document.getElementById('galleryInner');
+let galleryOpen = false;
+
+function openGallery(idx) {
+  if (galleryOpen) return;
+  galleryOpen = true;
+
+  galleryInner.innerHTML = '';
+
+  const photos = PHOTO_SETS[idx] || [];
+  photos.forEach((src, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'photo-wrap';
+    wrap.style.setProperty('--glow', GLOW_COLORS[i % GLOW_COLORS.length]);
+    wrap.style.animationDelay = (i * 0.07) + 's';
+
+    const halo = document.createElement('div');
+    halo.className = 'photo-halo';
+    halo.style.animationDelay = (i * 0.35) + 's';
+
+    const photo = document.createElement('div');
+    photo.className = 'photo';
+    photo.style.animationDelay = (i * 0.07) + 's';
+
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = '回忆';
+    img.draggable = false;
+    img.onerror = function () {
+      this.style.display = 'none';
+      photo.style.background =
+        'linear-gradient(135deg,' + GLOW_COLORS[i % GLOW_COLORS.length] + ',#222)';
+    };
+
+    photo.appendChild(img);
+    wrap.appendChild(halo);
+    wrap.appendChild(photo);
+    galleryInner.appendChild(wrap);
+  });
+
+  gallery.classList.add('open');
+}
+
+function closeGallery() {
+  if (!galleryOpen) return;
+  galleryOpen = false;
+  gallery.classList.remove('open');
+}
+
+gallery.addEventListener('click', closeGallery);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeGallery();
+});
+
+
+/* =========================================================
+   7. 礼盒 → 滑雪小人 + Merry Christmas（5 秒后消失）
+   ========================================================= */
+const gift      = document.getElementById('gift');
+const celebrate = document.getElementById('celebrate');
+let celebrating = false;
+let celebrateTimer = null;
+
+gift.addEventListener('click', () => {
+  if (celebrating) return;
+  celebrating = true;
+
+  celebrate.classList.remove('show');
+  void celebrate.offsetWidth;   /* 强制回流，重播动画 */
+  celebrate.classList.add('show');
+
+  clearTimeout(celebrateTimer);
+  celebrateTimer = setTimeout(() => {
+    celebrate.classList.remove('show');
+    setTimeout(() => { celebrating = false; }, 500);
+  }, 5000);
+});
+
+
+/* =========================================================
+   8. 背景音乐（自动寻找音频文件）
+   ========================================================= */
+const bgm      = document.getElementById('bgm');
+const musicBtn = document.getElementById('musicBtn');
+
+/* 依次尝试这些文件名，哪个存在就用哪个 */
+const AUDIO_CANDIDATES = [
+  'Last Christmas.mp3',
+  'last christmas.mp3',
+  'LastChristmas.mp3',
+  'last-christmas.mp3',
+  'bgm.mp3',
+  'music/Last Christmas.mp3',
+  'audio/Last Christmas.mp3'
+];
+
+let audioIdx = 0;
+let audioReady = false;
+
+function loadAudio() {
+  if (audioIdx >= AUDIO_CANDIDATES.length) {
+    audioReady = false;
+    musicBtn.classList.add('missing');
+    musicBtn.title = '未找到音频，请把 Last Christmas.mp3 放到网页同目录';
+    return;
+  }
+  bgm.src = AUDIO_CANDIDATES[audioIdx];
+  bgm.load();
+}
+
+bgm.addEventListener('loadedmetadata', () => {
+  audioReady = true;
+  musicBtn.classList.remove('missing');
+  musicBtn.title = '播放 / 暂停 背景音乐';
+});
+
+bgm.addEventListener('error', () => {
+  audioIdx++;
+  loadAudio();
+});
+
+loadAudio();
+
+function updateBtn() {
+  musicBtn.classList.toggle('playing', !bgm.paused);
+}
+
+function toggleMusic() {
+  if (bgm.paused) {
+    if (!audioReady) {
+      audioIdx = 0;
+      loadAudio();
+    }
+    bgm.play()
+      .then(updateBtn)
+      .catch(() => {
+        musicBtn.classList.add('missing');
+        musicBtn.title = '播放失败：请确认音频文件已放到网页同目录';
+      });
+  } else {
+    bgm.pause();
+    updateBtn();
+  }
+}
+
+musicBtn.addEventListener('click', toggleMusic);
+bgm.addEventListener('play',  updateBtn);
+bgm.addEventListener('pause', updateBtn);
+
+/* 尝试自动播放（浏览器可能拦截，点击页面任意处再试一次） */
+bgm.play().then(updateBtn).catch(() => {});
+
+document.addEventListener('pointerdown', function once() {
+  if (bgm.paused) bgm.play().then(updateBtn).catch(() => {});
+  document.removeEventListener('pointerdown', once);
+}, { once: true });
+
+</script>
+</body>
+</html>
